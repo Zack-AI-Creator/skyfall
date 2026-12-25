@@ -169,7 +169,7 @@ enum RequestGate {
             || zip(toks, toks.dropFirst()).contains { negativePairs.contains([$0, $1]) }
     }
 
-    private static let stopPhrases = SkyfallVoice.STOP_WORDS.map { [$0] }
+    static let stopPhrases = SkyfallVoice.STOP_WORDS.map { [$0] }
         + [["abort"], ["hold", "on"], ["never", "mind"], ["nevermind"], ["forget", "it"]]
     /// What may stand around them and change nothing: "No, stop it please."
     private static let aroundStop: Set<String> = [

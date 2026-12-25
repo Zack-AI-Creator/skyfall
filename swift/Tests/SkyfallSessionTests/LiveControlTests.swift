@@ -364,11 +364,25 @@ private final class OpenedAddresses: @unchecked Sendable {
         #expect(harness.session.snapshot.response == .cancelled)
     }
 
-    @Test("Voice stop interrupts even after the request ended", arguments: ["Stop.", "停止。", "멈춰"])
+    @Test("Voice stop interrupts even after the request ended", arguments: ["Stop.", "停止。", "停一下。", "别说了。", "別說了。", "멈춰"])
     func voiceStopWithoutRequest(_ text: String) async throws {
         let harness = try makeFixtureHarness()
         harness.driver.replyStarted("A long answer")
         harness.driver.processDecodedFinal(text, decodeMs: 1, started: LiveClock.nowMs())
+        try await harness.collector.waitUntil { events in
+            events.contains { if case .replyStopRequested = $0 { true } else { false } }
+        }
+        #expect(speechEvents(harness.collector.all) == ["stop"])
+        #expect(harness.session.snapshot.request == nil)
+    }
+
+    @Test("Chinese echo is ignored and a Chinese stop over echo interrupts playback once")
+    func chineseEchoAndStopOverEchoWithoutRequest() async throws {
+        let harness = try makeFixtureHarness()
+        harness.driver.replyStarted("已经为你打开了备忘录")
+        harness.driver.processDecodedFinal("已经打开备忘录", decodeMs: 1, started: LiveClock.nowMs())
+        #expect(speechEvents(harness.collector.all).isEmpty)
+        harness.driver.processDecodedFinal("已经打开备忘录别说了", decodeMs: 1, started: LiveClock.nowMs())
         try await harness.collector.waitUntil { events in
             events.contains { if case .replyStopRequested = $0 { true } else { false } }
         }
